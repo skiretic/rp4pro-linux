@@ -1,0 +1,10 @@
+// SPDX-License-Identifier: GPL-2.0-only
+/*
+ * Retroid Pocket 4 Pro, ROCKNIX board tree: the image 11+ tree (display,
+ * GPU, audio: mt6893-retroid-rp4pro-drm-gpu-audio.dts) with the fan bound to
+ * one thermal zone with six active trips, as ROCKNIX's fancontrol expects
+ * (mt6893-retroid-rp4pro-fan-rocknix.dtsi).
+ */
+
+#include "mt6893-retroid-rp4pro-drm-gpu-audio.dts"
+#include "mt6893-retroid-rp4pro-fan-rocknix.dtsi"

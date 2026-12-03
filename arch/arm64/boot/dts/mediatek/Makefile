@@ -8,6 +8,7 @@ dtb-$(CONFIG_ARCH_MEDIATEK) += mt6893-retroid-rp4pro-gpu.dtb
 dtb-$(CONFIG_ARCH_MEDIATEK) += mt6893-retroid-rp4pro-drm-gpu.dtb
 dtb-$(CONFIG_ARCH_MEDIATEK) += mt6893-retroid-rp4pro-audio.dtb
 dtb-$(CONFIG_ARCH_MEDIATEK) += mt6893-retroid-rp4pro-drm-gpu-audio.dtb
+dtb-$(CONFIG_ARCH_MEDIATEK) += mt6893-retroid-rp4pro-rocknix.dtb
 
 # Compile this board's DTB with symbols (-@), i.e. keep the __symbols__ node.
 #

@@ -1,0 +1,5 @@
+// SPDX-License-Identifier: GPL-2.0-only
+/* Retroid Pocket 4 Pro board tree for ROCKNIX (DRM + GPU + audio + the
+ * one-zone fan binding), embedded by chopin-dtb.S when
+ * CONFIG_MT6893_EMBEDDED_DTB_RP4PRO_ROCKNIX=y. */
+#include "../boot/dts/mediatek/mt6893-retroid-rp4pro-rocknix.dts"

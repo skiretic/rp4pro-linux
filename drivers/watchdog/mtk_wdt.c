@@ -482,14 +482,7 @@ static int mtk_wdt_suspend(struct device *dev)
 {
 	struct mtk_wdt_dev *mtk_wdt = dev_get_drvdata(dev);
 
-	/*
-	 * rp4pro: also stop a watchdog that only the kernel feeds
-	 * (WDOG_HW_RUNNING after a bootloader start, no /dev/watchdog user):
-	 * the core's ping worker does not run while the system sleeps, so
-	 * the TOPRGU counter would expire and reset the device mid-suspend.
-	 */
-	if (watchdog_active(&mtk_wdt->wdt_dev) ||
-	    watchdog_hw_running(&mtk_wdt->wdt_dev))
+	if (watchdog_active(&mtk_wdt->wdt_dev))
 		mtk_wdt_stop(&mtk_wdt->wdt_dev);
 
 	return 0;
@@ -499,8 +492,7 @@ static int mtk_wdt_resume(struct device *dev)
 {
 	struct mtk_wdt_dev *mtk_wdt = dev_get_drvdata(dev);
 
-	if (watchdog_active(&mtk_wdt->wdt_dev) ||
-	    watchdog_hw_running(&mtk_wdt->wdt_dev)) {
+	if (watchdog_active(&mtk_wdt->wdt_dev)) {
 		mtk_wdt_start(&mtk_wdt->wdt_dev);
 		mtk_wdt_ping(&mtk_wdt->wdt_dev);
 	}

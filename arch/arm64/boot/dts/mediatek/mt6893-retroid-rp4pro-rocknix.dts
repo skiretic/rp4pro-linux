@@ -8,3 +8,24 @@
 
 #include "mt6893-retroid-rp4pro-drm-gpu-audio.dts"
 #include "mt6893-retroid-rp4pro-fan-rocknix.dtsi"
+
+/*
+ * GPU: ROCKNIX's per-game "GPU performance" mode sets the devfreq
+ * "performance" governor, which pins the top OPP.  PSP load faults when
+ * devfreq ramps 350 -> 836 MHz and the steps in between are unproven
+ * (research/gpu-bringup.md); image 19 + rootfs v10 cap max_freq at 350 MHz
+ * from userspace, which ROCKNIX would not do.  Cap the table here instead;
+ * re-enable steps as the gpu20 work proves them (553 / 675 first).
+ */
+&gpu_opp_table {
+	opp-390000000 { status = "disabled"; };
+	opp-451000000 { status = "disabled"; };
+	opp-492000000 { status = "disabled"; };
+	opp-553000000 { status = "disabled"; };
+	opp-614000000 { status = "disabled"; };
+	opp-675000000 { status = "disabled"; };
+	opp-715000000 { status = "disabled"; };
+	opp-755000000 { status = "disabled"; };
+	opp-795000000 { status = "disabled"; };
+	opp-836000000 { status = "disabled"; };
+};

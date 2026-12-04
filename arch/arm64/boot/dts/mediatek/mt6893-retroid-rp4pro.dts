@@ -549,9 +549,12 @@
  * exactly as in image 19/20g (no apply_uV read/write of the TMA-keyed VEMC
  * ELR selector, no enable).  The UFS host and PHY stay enabled; vcc-supply
  * is dropped (the UFS core then assumes vcc is on).
+ * Image 21d: 21c with the UFS host and M-PHY back to "disabled" (no platform
+ * devices, no device links to infracfg_ao/topckgen); every other UFS change
+ * (Kconfig =m, ro lock, /lib/ufs-ro stage) stays.
  */
 &ufshci {
-	status = "okay";
+	status = "disabled";
 	/delete-property/ vcc-supply;
 	mediatek,ufs-disable-ah8;
 	/delete-property/ mediatek,auto-hibern8-timer;
@@ -563,7 +566,7 @@
 };
 
 &{/ufs_mphy@11fa0000} {
-	status = "okay";
+	status = "disabled";
 };
 
 &mmc0 {

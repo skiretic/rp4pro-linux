@@ -11867,10 +11867,26 @@ static int __init ufshcd_core_init(void)
 				wp_first_lba, wp_last_lba);
 		wp_guard = true;
 		conservative_pm = true;
-		wp_lun = -1;
-		wp_first_lba = 0;
-		wp_last_lba = 0;
-		pr_info("ufshcd_core: rp4pro ro lock: write guard locked on, no write window\n");
+		if (IS_ENABLED(CONFIG_SCSI_UFS_RP4PRO_WRITE_WINDOW)) {
+			/*
+			 * Write proof (image 28w): exactly one window, fixed
+			 * at build time = GPT partition init_boot_a on the
+			 * user-data LU: LUN 2, 4096-byte LBAs 206080..208127
+			 * (2048 blocks, 8 MiB, all zeros, unused).  Sources:
+			 * GPT dump fw167/gpt.bin entry 32 and the mtkclient
+			 * dump log (sector 206080, count 2048).
+			 */
+			wp_lun = 2;
+			wp_first_lba = 206080;
+			wp_last_lba = 208127;
+			pr_info("ufshcd_core: rp4pro ro lock: write guard locked on, ONE write window: LUN %d LBA %llu..%llu (init_boot_a), all else refused\n",
+				wp_lun, wp_first_lba, wp_last_lba);
+		} else {
+			wp_lun = -1;
+			wp_first_lba = 0;
+			wp_last_lba = 0;
+			pr_info("ufshcd_core: rp4pro ro lock: write guard locked on, no write window\n");
+		}
 	}
 
 	ufs_debugfs_init();

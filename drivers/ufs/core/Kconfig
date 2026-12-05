@@ -37,6 +37,20 @@ config SCSI_UFS_RP4PRO_RO_LOCK
 	  marks each disk read-only (set_disk_ro).
 	  If unsure, say N.
 
+config SCSI_UFS_RP4PRO_WRITE_WINDOW
+	bool "Retroid Pocket 4 Pro: one compiled-in write window (write proof)"
+	depends on SCSI_UFS_RP4PRO_RO_LOCK
+	help
+	  Write proof image only (not for upstream, not for a daily image).
+	  The RO lock then sets the write window to fixed constants in
+	  ufshcd.c instead of none: LUN 2 (the user-data LU), 4096-byte
+	  LBAs 206080..208127 = GPT partition init_boot_a (8 MiB, all
+	  zeros, unused).  Command line and modprobe options still cannot
+	  change it.  WRITE(10)/WRITE(16) inside that range and SYNCHRONIZE
+	  CACHE on that LU pass; every other LBA, LU, opcode and query or
+	  descriptor write stays refused.
+	  If unsure, say N.
+
 config SCSI_UFS_CRYPTO
 	bool "UFS Crypto Engine Support"
 	depends on BLK_INLINE_ENCRYPTION

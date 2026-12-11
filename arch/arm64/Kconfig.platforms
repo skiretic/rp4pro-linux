@@ -245,6 +245,15 @@ config MT6893_EMBEDDED_DTB_RP4PRO_DRM_GPU_AUDIO
 	  tree plus the audio stage 1 overrides
 	  (mt6893-retroid-rp4pro-audio.dtsi).
 
+config MT6893_EMBEDDED_DTB_RP4PRO_M4U
+	bool "Retroid Pocket 4 Pro: put the display behind the M4U (IOMMU)"
+	depends on MT6893_EMBEDDED_DTB_RP4PRO_DRM_GPU_AUDIO && MTK_IOMMU && MTK_SMI
+	help
+	  Embed rp4pro-m4u-board.dts: the DRM + GPU + audio tree plus
+	  mt6893-retroid-rp4pro-m4u.dtsi, which wires the display larbs 0/1
+	  to the mainline mediatek,mt6893-iommu-mm / mt6893-smi drivers so
+	  the display can scan out non-contiguous (GPU) buffers.
+
 config MT6893_EMBEDDED_DTB_RP4PRO_AUDIO
 	bool "Retroid Pocket 4 Pro: embed the audio stage 1 tree"
 	depends on MT6893_EMBEDDED_DTB_RP4PRO

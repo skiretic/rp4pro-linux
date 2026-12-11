@@ -504,6 +504,24 @@ static bool mtk_gem_prime_sgt_scanout_ok(struct drm_device *dev,
 	return true;
 }
 
+/*
+ * PRIME imports are normally mapped on drm->dev, which has no IOMMU: the
+ * display then needs physically contiguous buffers.  When the scanout device
+ * sits behind the display M4U, map them there instead (as mainline
+ * mediatek-drm does): any buffer becomes one contiguous IOVA range, which
+ * mtk_gem_prime_sgt_scanout_ok() accepts.
+ */
+struct drm_gem_object *mtk_gem_prime_import(struct drm_device *dev,
+					    struct dma_buf *dma_buf)
+{
+	struct mtk_drm_private *priv = dev->dev_private;
+
+	if (priv && priv->dma_dev && device_iommu_mapped(priv->dma_dev))
+		return drm_gem_prime_import_dev(dev, dma_buf, priv->dma_dev);
+
+	return drm_gem_prime_import(dev, dma_buf);
+}
+
 struct drm_gem_object *
 mtk_gem_prime_import_sg_table(struct drm_device *dev,
 			      struct dma_buf_attachment *attach,

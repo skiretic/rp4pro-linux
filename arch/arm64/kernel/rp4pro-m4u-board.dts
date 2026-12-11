@@ -1,0 +1,6 @@
+// SPDX-License-Identifier: GPL-2.0-only
+/* Retroid Pocket 4 Pro: DRM + GPU + audio tree with the display behind the M4U
+ * (mainline IOMMU/SMI drivers), embedded by chopin-dtb.S when
+ * CONFIG_MT6893_EMBEDDED_DTB_RP4PRO_M4U=y. */
+#include "../boot/dts/mediatek/mt6893-retroid-rp4pro-drm-gpu-audio.dts"
+#include "../boot/dts/mediatek/mt6893-retroid-rp4pro-m4u.dtsi"

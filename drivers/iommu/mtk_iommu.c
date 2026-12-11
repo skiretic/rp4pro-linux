@@ -35,6 +35,8 @@
 
 #include <dt-bindings/memory/mtk-memory-port.h>
 
+#include "dma-iommu.h"
+
 #define REG_MMU_PT_BASE_ADDR			0x000
 
 #define REG_MMU_INVALIDATE			0x020
@@ -814,6 +816,14 @@ static int mtk_iommu_map(struct iommu_domain *domain, unsigned long iova,
 {
 	struct mtk_iommu_domain *dom = to_mtk_domain(domain);
 
+	/*
+	 * The page table is created at the first attach. The core maps
+	 * IOMMU_RESV_DIRECT regions before that and retries after attach
+	 * when this fails.
+	 */
+	if (!dom->iop)
+		return -ENODEV;
+
 	/* The "4GB mode" M4U physically can not use the lower remap of Dram. */
 	if (dom->bank->parent_data->enable_4GB)
 		paddr |= BIT_ULL(32);
@@ -828,6 +838,8 @@ static size_t mtk_iommu_unmap(struct iommu_domain *domain,
 {
 	struct mtk_iommu_domain *dom = to_mtk_domain(domain);
 
+	if (!dom->iop)
+		return 0;
 	iommu_iotlb_gather_add_range(gather, iova, pgsize * pgcount);
 	return dom->iop->unmap_pages(dom->iop, iova, pgsize, pgcount, gather);
 }
@@ -846,7 +858,8 @@ static void mtk_iommu_iotlb_sync(struct iommu_domain *domain,
 	struct mtk_iommu_domain *dom = to_mtk_domain(domain);
 	size_t length = gather->end - gather->start + 1;
 
-	mtk_iommu_tlb_flush_range_sync(gather->start, length, dom->bank);
+	if (dom->bank)
+		mtk_iommu_tlb_flush_range_sync(gather->start, length, dom->bank);
 }
 
 static int mtk_iommu_sync_map(struct iommu_domain *domain, unsigned long iova,
@@ -854,7 +867,8 @@ static int mtk_iommu_sync_map(struct iommu_domain *domain, unsigned long iova,
 {
 	struct mtk_iommu_domain *dom = to_mtk_domain(domain);
 
-	mtk_iommu_tlb_flush_range_sync(iova, size, dom->bank);
+	if (dom->bank)
+		mtk_iommu_tlb_flush_range_sync(iova, size, dom->bank);
 	return 0;
 }
 
@@ -864,6 +878,8 @@ static phys_addr_t mtk_iommu_iova_to_phys(struct iommu_domain *domain,
 	struct mtk_iommu_domain *dom = to_mtk_domain(domain);
 	phys_addr_t pa;
 
+	if (!dom->iop)	/* not attached yet: nothing is mapped */
+		return 0;
 	pa = dom->iop->iova_to_phys(dom->iop, iova);
 	if (IS_ENABLED(CONFIG_PHYS_ADDR_T_64BIT) &&
 	    dom->bank->parent_data->enable_4GB &&
@@ -911,8 +927,16 @@ static struct iommu_device *mtk_iommu_probe_device(struct device *dev)
 
 	for_each_set_bit(larbid, &larbid_msk, 32) {
 		larbdev = data->larb_imu[larbid].dev;
-		if (!larbdev)
-			return ERR_PTR(-EINVAL);
+		/*
+		 * Larb not described (e.g. a vendor DT whose multimedia nodes
+		 * point at this M4U through larbs that have no node yet):
+		 * -ENODEV lets the core skip this device instead of failing
+		 * the whole IOMMU registration.
+		 */
+		if (!larbdev) {
+			dev_info(dev, "M4U larb%u not present, not translating\n", larbid);
+			return ERR_PTR(-ENODEV);
+		}
 
 		link = device_link_add(dev, larbdev,
 				       DL_FLAG_PM_RUNTIME | DL_FLAG_STATELESS);
@@ -1032,6 +1056,9 @@ static void mtk_iommu_get_resv_regions(struct device *dev,
 	const struct mtk_iommu_iova_region *resv, *curdom;
 	struct iommu_resv_region *region;
 	int prot = IOMMU_WRITE | IOMMU_READ;
+
+	/* DT "iommu-addresses" (e.g. a framebuffer the bootloader scans out) */
+	iommu_dma_get_resv_regions(dev, head);
 
 	if ((int)regionid < 0)
 		return;
@@ -1617,6 +1644,7 @@ static const struct mtk_iommu_plat_data mt6893_data = {
 	.m4u_plat     = M4U_MT8192,
 	.flags        = HAS_BCLK | OUT_ORDER_WR_EN | HAS_SUB_COMM_2BITS |
 			WR_THROT_EN | IOVA_34_EN | SHARE_PGTABLE | MTK_IOMMU_TYPE_MM,
+	.hw_list      = &m4ulist,
 	.inv_sel_reg  = REG_MMU_INV_SEL_GEN2,
 	.banks_num    = 1,
 	.banks_enable = {true},

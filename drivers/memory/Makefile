@@ -39,4 +39,11 @@ $(obj)/ti-emif-asm-offsets.h: $(obj)/emif-asm-offsets.s FORCE
 
 targets += emif-asm-offsets.s
 clean-files += ti-emif-asm-offsets.h
+# mediatek_v2 needs the downstream SMI API.  With the mainline SMI driver
+# (CONFIG_MTK_SMI: the display M4U) a small compat layer provides it instead,
+# since the downstream driver registers the same mtk-smi-* drivers.
+ifneq ($(CONFIG_MTK_SMI),)
+obj-$(CONFIG_DRM_MEDIATEK_V2) += mtk-smi-v2-compat.o
+else
 obj-$(CONFIG_DRM_MEDIATEK_V2) += mtk-smi-downstream.o
+endif

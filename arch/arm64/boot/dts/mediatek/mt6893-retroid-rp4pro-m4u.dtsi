@@ -1,0 +1,96 @@
+// SPDX-License-Identifier: GPL-2.0-only
+/*
+ * Retroid Pocket 4 Pro: display M4U (IOMMU) with the mainline drivers.
+ *
+ * The vendor DT (mt6893.dtsi) describes the display M4U as "mediatek,iommu_v0"
+ * and the SMI as vendor nodes that no driver here matches, so the display
+ * scanned out physical addresses only and mediatek_v2 refused every PRIME
+ * buffer that was not physically contiguous (all GPU/Vulkan buffers).
+ * Mainline supports this SoC: mediatek,mt6893-iommu-mm (drivers/iommu/
+ * mtk_iommu.c, mt6893_data) and mediatek,mt6893-smi-{common,larb}
+ * (drivers/memory/mtk-smi.c).  Only the display larbs 0 and 1 are wired up.
+ *
+ * Port ids are MTK_M4U_ID(larb, port): the same numbers the vendor nodes use
+ * (larb * 32 + port); mediatek,mt6893-memory-port.h names them but uses an
+ * MTK_M4U_DOM_ID() macro this tree does not define.
+ *
+ * Clocks (SMI_CLK_DUMMY): the SMI/M4U gates are only on because of
+ * clk_ignore_unused (nothing enabled them before).  Once these drivers
+ * enable and then idle-disable them, the display that LK left running loses
+ * its memory path; the first boot with real gates panicked.  Until the
+ * display holds the larbs from the start, give the drivers the always-on
+ * 26 MHz clock and leave the real gates as LK set them.
+ *
+ * LK's boot framebuffer keeps being scanned out while the M4U comes up, so it
+ * is direct-mapped (IOVA == PA) through iommu-addresses on the reserved region.
+ */
+
+#include <dt-bindings/memory/mtk-memory-port.h>
+
+&smi_common {
+	compatible = "mediatek,mt6893-smi-common";
+	/* SMI_CLK_DUMMY: CLK_MM_SMI_COMMON, CLK_MM_SMI_COMMON, CLK_MM_SMI_GALS x2 */
+	clocks = <&clk26m>, <&clk26m>, <&clk26m>, <&clk26m>;
+	clock-names = "apb", "smi", "gals0", "gals1";
+	status = "okay";
+};
+
+&smi_larb0 {
+	compatible = "mediatek,mt6893-smi-larb";
+	clocks = <&clk26m>, <&clk26m>;	/* SMI_CLK_DUMMY: smi = CLK_MM_SMI_COMMON */
+	clock-names = "apb", "smi";
+	mediatek,smi = <&smi_common>;
+	mediatek,larb-id = <0>;
+	status = "okay";
+};
+
+&smi_larb1 {
+	compatible = "mediatek,mt6893-smi-larb";
+	clocks = <&clk26m>, <&clk26m>;	/* SMI_CLK_DUMMY: smi = CLK_MM_SMI_COMMON */
+	clock-names = "apb", "smi";
+	mediatek,smi = <&smi_common>;
+	mediatek,larb-id = <1>;
+	status = "okay";
+};
+
+&iommu0 {
+	compatible = "mediatek,mt6893-iommu-mm";
+	mediatek,larbs = <&smi_larb0>, <&smi_larb1>;
+	clocks = <&clk26m>;	/* SMI_CLK_DUMMY: CLK_MM_SMI_IOMMU */
+	clock-names = "bclk";
+	status = "okay";
+};
+
+/* LK framebuffer (mblock-18), scanned by OVL until the DRM takes over. */
+&{/reserved-memory/mblock-18-framebuffer@7e3b0000} {
+	iommu-addresses = <&disp_ovl0 0x0 0x7e3b0000 0x0 0xc4e000>,
+			  <&disp_ovl0_2l 0x0 0x7e3b0000 0x0 0xc4e000>,
+			  <&disp_rdma0 0x0 0x7e3b0000 0x0 0xc4e000>;
+};
+
+/*
+ * mmsys is the clock provider of the SMI and the M4U: if it were also an
+ * IOMMU consumer, the M4U and mmsys would wait for each other forever.
+ */
+&dispsys_config {
+	/delete-property/ iommus;
+	/delete-property/ mediatek,larb;
+};
+
+&disp_ovl0 {
+	iommus = <&iommu0 MTK_M4U_ID(0, 5)>, <&iommu0 MTK_M4U_ID(0, 2)>;
+	mediatek,larb = <&smi_larb0>;
+	memory-region = <&{/reserved-memory/mblock-18-framebuffer@7e3b0000}>;
+};
+
+&disp_ovl0_2l {
+	iommus = <&iommu0 MTK_M4U_ID(1, 6)>, <&iommu0 MTK_M4U_ID(1, 3)>;
+	mediatek,larb = <&smi_larb1>;
+	memory-region = <&{/reserved-memory/mblock-18-framebuffer@7e3b0000}>;
+};
+
+&disp_rdma0 {
+	iommus = <&iommu0 MTK_M4U_ID(0, 12)>;
+	mediatek,larb = <&smi_larb0>;
+	memory-region = <&{/reserved-memory/mblock-18-framebuffer@7e3b0000}>;
+};

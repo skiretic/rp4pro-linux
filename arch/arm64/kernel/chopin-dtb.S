@@ -12,7 +12,9 @@
 	.global _binary_chopin_board_dtb_start
 	.global _binary_chopin_board_dtb_end
 _binary_chopin_board_dtb_start:
-#if defined(CONFIG_MT6893_EMBEDDED_DTB_RP4PRO_DRM_GPU_AUDIO)
+#if defined(CONFIG_MT6893_EMBEDDED_DTB_RP4PRO_M4U)
+	.incbin "arch/arm64/kernel/rp4pro-m4u-board.dtb"
+#elif defined(CONFIG_MT6893_EMBEDDED_DTB_RP4PRO_DRM_GPU_AUDIO)
 	.incbin "arch/arm64/kernel/rp4pro-drm-gpu-audio-board.dtb"
 #elif defined(CONFIG_MT6893_EMBEDDED_DTB_RP4PRO_DRM_GPU)
 	.incbin "arch/arm64/kernel/rp4pro-drm-gpu-board.dtb"

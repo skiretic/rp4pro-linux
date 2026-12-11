@@ -983,9 +983,10 @@ static int __init mtk_smi_init(void)
 	 * ours as well fails with -EBUSY, which in turn made every v2 display
 	 * component report "need larb device".  Let the downstream driver own it
 	 * while the v2 stack is enabled (it also provides the iommu helpers).
+	 * With CONFIG_MTK_SMI the downstream driver is not built (see the
+	 * Makefile: mtk-smi-v2-compat.c provides its API on top of this driver),
+	 * so this driver registers, for the display M4U.
 	 */
-	if (IS_ENABLED(CONFIG_DRM_MEDIATEK_V2))
-		return 0;
 
 	return platform_register_drivers(smidrivers, ARRAY_SIZE(smidrivers));
 }

@@ -4694,6 +4694,9 @@ static int mtk_drm_kms_init(struct drm_device *drm)
 	}
 
 	private->dma_dev = &pdev->dev;
+	/* Behind the display M4U: let PRIME maps merge into one IOVA segment. */
+	if (device_iommu_mapped(private->dma_dev))
+		dma_set_max_seg_size(private->dma_dev, UINT_MAX);
 
 	/*
 	 * Configure the DMA segment size to make sure we get contiguous IOVA
@@ -5038,7 +5041,7 @@ static struct drm_driver mtk_drm_driver = {
 
 	.prime_handle_to_fd = drm_gem_prime_handle_to_fd,
 	.prime_fd_to_handle = drm_gem_prime_fd_to_handle,
-	.gem_prime_import = drm_gem_prime_import,
+	.gem_prime_import = mtk_gem_prime_import,
 	.gem_prime_import_sg_table = mtk_gem_prime_import_sg_table,
 	.ioctls = mtk_ioctls,
 	.num_ioctls = ARRAY_SIZE(mtk_ioctls),

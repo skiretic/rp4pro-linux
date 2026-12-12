@@ -473,8 +473,13 @@
  * source_cg = infra_ao msdc1_src; the stock ids match this header).  Pins:
  * stock mmc1_pins_default (GPIO51 clk, GPIO52-56 cmd/dat, mode 1).
  *
- * UHS-I as stock: sd-uhs-sdr12/25/50 + ddr50, no sdr104, max-frequency
- * 200 MHz (live.dts mmc1).  Stock runs "ultra high speed DDR50" (dmesg 5.357)
+ * UHS-I: stock has sd-uhs-sdr12/25/50 + ddr50, no sdr104, max-frequency
+ * 200 MHz (live.dts mmc1).  rp4pro-rocknix50 adds sdr104 (the MediaTek
+ * reference dtsi has it; Retroid dropped it): the card clock is then the
+ * full 192 MHz source.  Safety for every unit (research/sd-sdr104.md):
+ * mtk-sd tunes at init (CMD19) and refuses a window under 4 taps, and the
+ * SD core retries without SDR104 if SDR104 switch or tuning fails, so a
+ * marginal slot or card still comes up in DDR50.  Stock runs "ultra high speed DDR50" (dmesg 5.357)
  * with VMC (MT6360 LDO3, vqmmc) at 1.8 V (regulators.txt: VMC 1800000) and a
  * 48 MHz card clock from a 192 MHz source (sclk 47999984 = source / 4 in DDR
  * mode), i.e. msdc30_1_sel = msdcpll_d2 with msdcpll at 384 MHz; the source is
@@ -521,7 +526,7 @@
 	sd-uhs-sdr25;
 	sd-uhs-sdr50;
 	sd-uhs-ddr50;
-	/delete-property/ sd-uhs-sdr104;
+	sd-uhs-sdr104;
 	no-mmc;
 	no-sdio;
 	cd-gpios = <&pio 23 GPIO_ACTIVE_LOW>;

@@ -506,9 +506,21 @@ static int panfrost_job_hw_submit(struct panfrost_job *job, int js)
 	else
 		WRITE_ONCE(pfdev->l2_dirty, true);
 
-	if (panfrost_has_hw_feature(pfdev, HW_FEATURE_FLUSH_REDUCTION) &&
-	    !job->rp4_no_flush_reduction)
+	/* rp4pro (RP4-59): flush reduction leaves out the start flush when a
+	 * flush happened after job->flush_id was taken.  Taken at the ioctl,
+	 * that assumes every job that ran since then cleaned the caches at its
+	 * end, which a file that skips end flushes breaks: a job submitted
+	 * together with earlier ones (as a Vulkan submit is) would have its
+	 * start flush elided by an unrelated flush and read texture or
+	 * load/store lines an earlier job of the file left stale.  For such a
+	 * file take the flush ID now: the jobs this one depends on have all
+	 * completed (drm_sched only runs it then), so a flush after this
+	 * point did come after everything it may read. */
+	if (panfrost_has_hw_feature(pfdev, HW_FEATURE_FLUSH_REDUCTION)) {
 		cfg |= JS_CONFIG_ENABLE_FLUSH_REDUCTION;
+		if (job->rp4_late_flush_id)
+			job->flush_id = gpu_read(pfdev, GPU_LATEST_FLUSH_ID);
+	}
 
 	if (panfrost_has_hw_issue(pfdev, HW_ISSUE_10649))
 		cfg |= JS_CONFIG_START_MMU;

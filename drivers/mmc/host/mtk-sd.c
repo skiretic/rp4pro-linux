@@ -460,6 +460,9 @@ struct msdc_tune_para {
 	u32 emmc_top_cmd;
 };
 
+/* rp4pro: smallest SDR104 tuning window (delay taps) we accept */
+#define MSDC_SDR104_MIN_WINDOW	4
+
 struct msdc_delay_phase {
 	u8 maxlen;
 	u8 start;
@@ -2561,8 +2564,25 @@ skip_fall:
 	msdc_set_cmd_delay(host, final_delay);
 	msdc_set_data_delay(host, final_delay);
 
-	dev_dbg(host->dev, "Final pad delay: %x\n", final_delay);
-	return final_delay == 0xff ? -EIO : 0;
+	dev_info(host->dev,
+		 "tuning timing %u: rise map %016llx fall map %016llx, %s edge delay %u window %u\n",
+		 mmc->ios.timing, rise_delay, fall_delay,
+		 final_maxlen == final_rise_delay.maxlen ? "rise" : "fall",
+		 final_delay, final_maxlen);
+	if (final_delay == 0xff)
+		return -EIO;
+	/*
+	 * rp4pro: SDR104 runs the card clock at the full source rate, so a
+	 * narrow passing window leaves no margin for temperature or voltage
+	 * drift.  Fail tuning then; the SD core falls back to a slower mode.
+	 */
+	if (mmc->ios.timing == MMC_TIMING_UHS_SDR104 &&
+	    final_maxlen < MSDC_SDR104_MIN_WINDOW) {
+		dev_warn(host->dev, "SDR104 tuning window %u < %u taps, refusing\n",
+			 final_maxlen, MSDC_SDR104_MIN_WINDOW);
+		return -EIO;
+	}
+	return 0;
 }
 
 static int msdc_execute_tuning(struct mmc_host *mmc, u32 opcode)

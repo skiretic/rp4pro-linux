@@ -1516,6 +1516,22 @@ retry:
 	/* Initialization sequence for UHS-I cards */
 	if (rocr & SD_ROCR_S18A && mmc_host_can_uhs(host)) {
 		err = mmc_sd_init_uhs_card(card);
+		/*
+		 * rp4pro: if SDR104 cannot be brought up (switch or tuning
+		 * failed), drop SDR104 from the host for good and start the card
+		 * over, so it comes up in the next UHS-I mode (DDR50/SDR50)
+		 * instead of not at all.
+		 */
+		if (err && card->sd_bus_speed == UHS_SDR104_BUS_SPEED &&
+		    (host->caps & MMC_CAP_UHS_SDR104)) {
+			pr_warn("%s: SDR104 init failed (%d), retrying without SDR104\n",
+				mmc_hostname(host), err);
+			host->caps &= ~MMC_CAP_UHS_SDR104;
+			mmc_power_cycle(host, ocr);
+			if (!oldcard)
+				mmc_remove_card(card);
+			goto retry;
+		}
 		if (err)
 			goto free_card;
 	} else {
